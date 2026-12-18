@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import StoryCard from '@/components/StoryCard';
 import { Story, Genre } from '@/lib/types';
-import { matchesLanguage, matchesSearch, isTelugu } from '@/lib/normalization';
+import { matchesLanguage, matchesSearch, isTelugu, isEnglish } from '@/lib/normalization';
 
 interface StoriesContentProps {
   initialStories?: Story[];
@@ -214,11 +214,56 @@ export default function StoriesContent({
         </div>
 
         {filteredStories.length > 0 ? (
-          <div className="stories-grid">
-            {filteredStories.map((story: Story) => (
-              <StoryCard key={story.id} story={story} />
-            ))}
-          </div>
+          (!selectedLanguage || selectedLanguage === 'All Languages') ? (
+            <div className="language-sections-stack">
+              {(() => {
+                const groups = [
+                  {
+                    key: 'english',
+                    label: 'English Stories',
+                    badgeClass: 'english',
+                    items: filteredStories.filter(isEnglish),
+                  },
+                  {
+                    key: 'telugu',
+                    label: 'Telugu Stories • తెలుగు కథలు',
+                    badgeClass: 'telugu',
+                    items: filteredStories.filter(isTelugu),
+                  },
+                  {
+                    key: 'other',
+                    label: 'Other Languages',
+                    badgeClass: 'other',
+                    items: filteredStories.filter((s: Story) => !isEnglish(s) && !isTelugu(s)),
+                  },
+                ];
+
+                return groups
+                  .filter((g) => g.items.length > 0)
+                  .map((group) => (
+                    <section key={group.key} className="language-section">
+                      <div className="language-section-header">
+                        <span className={`language-badge ${group.badgeClass}`}>{group.label}</span>
+                        <span className="language-count">
+                          {group.items.length} {group.items.length === 1 ? 'story' : 'stories'}
+                        </span>
+                      </div>
+                      <div className="stories-grid">
+                        {group.items.map((story: Story) => (
+                          <StoryCard key={story.id} story={story} />
+                        ))}
+                      </div>
+                    </section>
+                  ));
+              })()}
+            </div>
+          ) : (
+            <div className="stories-grid">
+              {filteredStories.map((story: Story) => (
+                <StoryCard key={story.id} story={story} />
+              ))}
+            </div>
+          )
         ) : (
           <div className="empty-state">
             <div className="empty-icon">📚</div>
@@ -413,6 +458,54 @@ export default function StoriesContent({
           font-weight: 600;
           cursor: pointer;
           text-decoration: underline;
+        }
+
+        .language-sections-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 40px;
+        }
+
+        .language-section-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 18px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid var(--border-color);
+        }
+
+        .language-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 14px;
+          border-radius: var(--radius-full);
+          font-size: 0.9rem;
+          font-weight: 700;
+        }
+
+        .language-badge.english {
+          background: var(--bg-light-blue);
+          color: var(--royal-blue);
+          border: 1px solid rgba(30, 58, 138, 0.15);
+        }
+
+        .language-badge.telugu {
+          background: #fef3c7;
+          color: #92400e;
+          border: 1px solid rgba(146, 64, 14, 0.18);
+        }
+
+        .language-badge.other {
+          background: #f3f4f6;
+          color: var(--text-secondary);
+          border: 1px solid var(--border-color);
+        }
+
+        .language-count {
+          font-size: 0.85rem;
+          color: var(--text-muted);
+          font-weight: 600;
         }
 
         .stories-grid {
