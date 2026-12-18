@@ -102,93 +102,101 @@ export default function HomePageClient({ stories, genres, languageNames, categor
   const funStories = filteredStories.filter(isFunStory);
   const comedyStories = filteredStories.filter(isComedyStory);
 
-  const renderCarousel = (list: Story[]) => (
-    <div className="carousel-container">
-      <div className="stories-carousel">
-        {list.map((story) => (
-          <div key={story.id} className="carousel-item">
-            <StoryCard story={story} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const isAllLanguages = !selectedLanguage || selectedLanguage === 'All Languages';
 
-  const renderSection = ({
-    title,
-    sectionStories,
-    emptyMessage,
-    viewAllHref,
-    maxPerGroup,
-    isFirst = false,
-  }: {
-    title: string;
-    sectionStories: Story[];
-    emptyMessage: string;
-    viewAllHref?: string;
-    maxPerGroup?: number;
-    isFirst?: boolean;
-  }) => {
-    const isAllLanguages = !selectedLanguage || selectedLanguage === 'All Languages';
-    const limitList = (list: Story[]) => (maxPerGroup ? list.slice(0, maxPerGroup) : list);
+  const sections = [
+    {
+      id: 'popular',
+      title: t('Popular Stories'),
+      stories: popularStories,
+      emptyMessage: t('No popular stories found for this filter.'),
+      isFirst: true,
+    },
+    {
+      id: 'trending',
+      title: t('Trending Stories'),
+      stories: trendingStories,
+      emptyMessage: t('No trending stories found for this filter.'),
+    },
+    {
+      id: 'latest',
+      title: t('Latest Stories'),
+      stories: latestStories,
+      emptyMessage: t('No latest stories found for this filter.'),
+      maxPerGroup: 8,
+    },
+    {
+      id: 'long',
+      title: t('Long Stories'),
+      stories: longStories,
+      emptyMessage: t('No long stories found for this filter.'),
+      viewAllHref: '/long-stories',
+    },
+    {
+      id: 'short',
+      title: t('Short Stories'),
+      stories: shortStories,
+      emptyMessage: t('No short stories found for this filter.'),
+      viewAllHref: '/short-stories',
+    },
+    {
+      id: 'novels',
+      title: t('Novels'),
+      stories: novels,
+      emptyMessage: t('No novels found for this filter.'),
+      viewAllHref: '/novels',
+    },
+    {
+      id: 'fun',
+      title: t('Fun Stories'),
+      stories: funStories,
+      emptyMessage: t('No fun stories found for this filter.'),
+      viewAllHref: '/fun-stories',
+    },
+    {
+      id: 'comedy',
+      title: t('Comedy Stories'),
+      stories: comedyStories,
+      emptyMessage: t('No comedy stories found for this filter.'),
+      viewAllHref: '/comedy-stories',
+    },
+  ].map((sec) => {
+    const limit = (list: Story[]) => (sec.maxPerGroup ? list.slice(0, sec.maxPerGroup) : list);
+    const groups = isAllLanguages
+      ? [
+          {
+            key: 'english',
+            label: 'English Stories',
+            badgeClass: 'english',
+            items: limit(sec.stories.filter(isEnglish)),
+          },
+          {
+            key: 'telugu',
+            label: 'Telugu Stories • తెలుగు కథలు',
+            badgeClass: 'telugu',
+            items: limit(sec.stories.filter(isTelugu)),
+          },
+          {
+            key: 'other',
+            label: 'Other Languages',
+            badgeClass: 'other',
+            items: limit(sec.stories.filter((s) => !isEnglish(s) && !isTelugu(s))),
+          },
+        ].filter((g) => g.items.length > 0)
+      : [
+          {
+            key: 'single',
+            label: '',
+            badgeClass: '',
+            items: limit(sec.stories),
+          },
+        ].filter((g) => g.items.length > 0);
 
-    const englishStories = isAllLanguages ? limitList(sectionStories.filter(isEnglish)) : [];
-    const teluguStories = isAllLanguages ? limitList(sectionStories.filter(isTelugu)) : [];
-    const otherStories = isAllLanguages
-      ? limitList(sectionStories.filter((s) => !isEnglish(s) && !isTelugu(s)))
-      : [];
-    const singleLanguageStories = !isAllLanguages ? limitList(sectionStories) : [];
-
-    const hasContent = isAllLanguages
-      ? englishStories.length > 0 || teluguStories.length > 0 || otherStories.length > 0
-      : singleLanguageStories.length > 0;
-
-    return (
-      <section className={`section bg-main${isFirst ? ' pt-0' : ''}`}>
-        <div className="container">
-          <div className="section-header-flex">
-            <h2 className="section-title">{title}</h2>
-            {viewAllHref && (
-              <Link href={viewAllHref} className="view-all-link">View All &rarr;</Link>
-            )}
-          </div>
-
-          {!hasContent ? (
-            <div className="empty-state">{emptyMessage}</div>
-          ) : isAllLanguages ? (
-            <div className="language-groups-stack">
-              {englishStories.length > 0 && (
-                <div className="language-group">
-                  <div className="language-group-header">
-                    <span className="language-group-badge english">English Stories</span>
-                  </div>
-                  {renderCarousel(englishStories)}
-                </div>
-              )}
-              {teluguStories.length > 0 && (
-                <div className="language-group">
-                  <div className="language-group-header">
-                    <span className="language-group-badge telugu">Telugu Stories • తెలుగు కథలు</span>
-                  </div>
-                  {renderCarousel(teluguStories)}
-                </div>
-              )}
-              {otherStories.length > 0 && (
-                <div className="language-group">
-                  <div className="language-group-header">
-                    <span className="language-group-badge other">Other Languages</span>
-                  </div>
-                  {renderCarousel(otherStories)}
-                </div>
-              )}
-            </div>
-          ) : (
-            renderCarousel(singleLanguageStories)
-          )}
-        </div>
-      </section>
-    );
-  };
+    return {
+      ...sec,
+      groups,
+    };
+  });
 
   return (
     <>
@@ -216,68 +224,54 @@ export default function HomePageClient({ stories, genres, languageNames, categor
         </div>
       </section>
 
-      {/* ──── POPULAR STORIES ──── */}
-      {renderSection({
-        title: t('Popular Stories'),
-        sectionStories: popularStories,
-        emptyMessage: t('No popular stories found for this filter.'),
-        isFirst: true,
-      })}
+      {/* ──── STORY SECTIONS ──── */}
+      {sections.map((sec) => (
+        <section key={sec.id} className={`section bg-main${sec.isFirst ? ' pt-0' : ''}`}>
+          <div className="container">
+            <div className="section-header-flex">
+              <h2 className="section-title">{sec.title}</h2>
+              {sec.viewAllHref && (
+                <Link href={sec.viewAllHref} className="view-all-link">View All &rarr;</Link>
+              )}
+            </div>
 
-      {/* ──── TRENDING STORIES ──── */}
-      {renderSection({
-        title: t('Trending Stories'),
-        sectionStories: trendingStories,
-        emptyMessage: t('No trending stories found for this filter.'),
-      })}
-
-      {/* ──── LATEST STORIES ──── */}
-      {renderSection({
-        title: t('Latest Stories'),
-        sectionStories: latestStories,
-        emptyMessage: t('No latest stories found for this filter.'),
-        maxPerGroup: 8,
-      })}
-
-      {/* ──── LONG STORIES ──── */}
-      {renderSection({
-        title: t('Long Stories'),
-        sectionStories: longStories,
-        emptyMessage: t('No long stories found for this filter.'),
-        viewAllHref: '/long-stories',
-      })}
-
-      {/* ──── SHORT STORIES ──── */}
-      {renderSection({
-        title: t('Short Stories'),
-        sectionStories: shortStories,
-        emptyMessage: t('No short stories found for this filter.'),
-        viewAllHref: '/short-stories',
-      })}
-
-      {/* ──── NOVELS ──── */}
-      {renderSection({
-        title: t('Novels'),
-        sectionStories: novels,
-        emptyMessage: t('No novels found for this filter.'),
-        viewAllHref: '/novels',
-      })}
-
-      {/* ──── FUN STORIES ──── */}
-      {renderSection({
-        title: t('Fun Stories'),
-        sectionStories: funStories,
-        emptyMessage: t('No fun stories found for this filter.'),
-        viewAllHref: '/fun-stories',
-      })}
-
-      {/* ──── COMEDY STORIES ──── */}
-      {renderSection({
-        title: t('Comedy Stories'),
-        sectionStories: comedyStories,
-        emptyMessage: t('No comedy stories found for this filter.'),
-        viewAllHref: '/comedy-stories',
-      })}
+            {sec.groups.length === 0 ? (
+              <div className="empty-state">{sec.emptyMessage}</div>
+            ) : isAllLanguages ? (
+              <div className="language-groups-stack">
+                {sec.groups.map((group) => (
+                  <div key={group.key} className="language-group">
+                    <div className="language-group-header">
+                      <span className={`language-group-badge ${group.badgeClass}`}>
+                        {group.label}
+                      </span>
+                    </div>
+                    <div className="carousel-container">
+                      <div className="stories-carousel">
+                        {group.items.map((story) => (
+                          <div key={story.id} className="carousel-item">
+                            <StoryCard story={story} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="carousel-container">
+                <div className="stories-carousel">
+                  {sec.groups[0].items.map((story) => (
+                    <div key={story.id} className="carousel-item">
+                      <StoryCard story={story} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      ))}
 
       {/* ──── COMPACT GENRES (ADDITIONAL DISCOVERY) ──── */}
       <section id="genres" className="section genres-section bg-cream">

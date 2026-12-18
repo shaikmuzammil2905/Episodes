@@ -90,6 +90,29 @@ export default function StoriesContent({
     return result;
   }, [allStories, selectedLanguage, activeGenre, statusFilter, searchQuery]);
 
+  const languageGroups = useMemo(() => {
+    return [
+      {
+        key: 'english',
+        label: 'English Stories',
+        badgeClass: 'english',
+        items: filteredStories.filter(isEnglish),
+      },
+      {
+        key: 'telugu',
+        label: 'Telugu Stories • తెలుగు కథలు',
+        badgeClass: 'telugu',
+        items: filteredStories.filter(isTelugu),
+      },
+      {
+        key: 'other',
+        label: 'Other Languages',
+        badgeClass: 'other',
+        items: filteredStories.filter((s: Story) => !isEnglish(s) && !isTelugu(s)),
+      },
+    ].filter((g) => g.items.length > 0);
+  }, [filteredStories]);
+
   return (
     <div className="stories-page">
       <div className="container">
@@ -216,46 +239,21 @@ export default function StoriesContent({
         {filteredStories.length > 0 ? (
           (!selectedLanguage || selectedLanguage === 'All Languages') ? (
             <div className="language-sections-stack">
-              {(() => {
-                const groups = [
-                  {
-                    key: 'english',
-                    label: 'English Stories',
-                    badgeClass: 'english',
-                    items: filteredStories.filter(isEnglish),
-                  },
-                  {
-                    key: 'telugu',
-                    label: 'Telugu Stories • తెలుగు కథలు',
-                    badgeClass: 'telugu',
-                    items: filteredStories.filter(isTelugu),
-                  },
-                  {
-                    key: 'other',
-                    label: 'Other Languages',
-                    badgeClass: 'other',
-                    items: filteredStories.filter((s: Story) => !isEnglish(s) && !isTelugu(s)),
-                  },
-                ];
-
-                return groups
-                  .filter((g) => g.items.length > 0)
-                  .map((group) => (
-                    <section key={group.key} className="language-section">
-                      <div className="language-section-header">
-                        <span className={`language-badge ${group.badgeClass}`}>{group.label}</span>
-                        <span className="language-count">
-                          {group.items.length} {group.items.length === 1 ? 'story' : 'stories'}
-                        </span>
-                      </div>
-                      <div className="stories-grid">
-                        {group.items.map((story: Story) => (
-                          <StoryCard key={story.id} story={story} />
-                        ))}
-                      </div>
-                    </section>
-                  ));
-              })()}
+              {languageGroups.map((group) => (
+                <section key={group.key} className="language-section">
+                  <div className="language-section-header">
+                    <span className={`language-badge ${group.badgeClass}`}>{group.label}</span>
+                    <span className="language-count">
+                      {group.items.length} {group.items.length === 1 ? 'story' : 'stories'}
+                    </span>
+                  </div>
+                  <div className="stories-grid">
+                    {group.items.map((story: Story) => (
+                      <StoryCard key={story.id} story={story} />
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           ) : (
             <div className="stories-grid">
