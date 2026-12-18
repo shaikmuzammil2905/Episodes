@@ -33,9 +33,10 @@ export default function Header() {
             <Image
               src="/assets/logo.png"
               alt="StoryEpisodes Logo"
-              width={160}
-              height={45}
-              style={{ objectFit: 'contain' }}
+              width={260}
+              height={46}
+              className="brand-logo-img"
+              style={{ objectFit: 'contain', height: 'auto' }}
               priority
             />
           </Link>
@@ -100,7 +101,7 @@ export default function Header() {
           background: rgba(255, 255, 255, 0.95);
           backdrop-filter: blur(12px);
           border-bottom: 1px solid var(--border-color);
-          height: 64px;
+          height: 72px;
           display: flex;
           align-items: center;
         }
@@ -114,6 +115,17 @@ export default function Header() {
         .brand-logo {
           display: flex;
           align-items: center;
+        }
+
+        .brand-logo :global(.brand-logo-img) {
+          width: 185px;
+          height: auto;
+        }
+
+        @media (min-width: 768px) {
+          .brand-logo :global(.brand-logo-img) {
+            width: 250px;
+          }
         }
 
         .desktop-nav {
@@ -198,7 +210,7 @@ export default function Header() {
 
         .mobile-menu-overlay {
           position: fixed;
-          top: 64px;
+          top: 72px;
           left: 0;
           right: 0;
           bottom: 0;

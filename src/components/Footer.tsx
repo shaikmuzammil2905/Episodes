@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="footer-grid">
           {/* Brand Column */}
           <div className="footer-brand">
-            <Image src="/assets/logo.png" alt="StoryEpisodes" width={140} height={40} style={{ objectFit: 'contain' }} />
+            <Image src="/assets/logo.png" alt="StoryEpisodes" width={220} height={39} style={{ objectFit: 'contain', height: 'auto' }} />
             <p className="brand-description">
               Discover captivating stories, explore new worlds, and keep coming back for the next episode.
             </p>
