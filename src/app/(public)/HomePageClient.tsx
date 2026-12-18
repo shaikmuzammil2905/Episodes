@@ -14,7 +14,7 @@ import {
   isComedyStory,
   isEnglish,
   isTelugu,
-  matchesLanguage,
+  matchesStoryLanguage,
 } from '@/lib/normalization';
 
 interface HomePageClientProps {
@@ -83,11 +83,7 @@ export default function HomePageClient({ stories, genres, languageNames, categor
   const filteredStories = useMemo(() => {
     let result = stories;
     if (selectedLanguage && selectedLanguage !== 'All Languages') {
-      result = result.filter(
-        s =>
-          matchesLanguage(s.language, selectedLanguage) ||
-          (s.languageCode && matchesLanguage(s.languageCode, selectedLanguage))
-      );
+      result = result.filter(s => matchesStoryLanguage(s, selectedLanguage));
     }
     return result;
   }, [selectedLanguage, stories]);

@@ -1,6 +1,6 @@
 import { createPublicClient } from '@/lib/supabase/server'
 import type { Story, Episode, Author, Genre } from '@/lib/types'
-import { matchesLanguage, isStoryType, matchesSearch } from '@/lib/normalization'
+import { matchesStoryLanguage, isStoryType, matchesSearch, hasTeluguScript } from '@/lib/normalization'
 
 // Transforms DB story rows into the frontend Story type for backward compatibility
 function transformStory(row: any): Story {
@@ -17,6 +17,12 @@ function transformStory(row: any): Story {
     image: ep.cover_url || ep.image_url || undefined,
   }))
 
+  const inferredTelugu =
+    !row.language?.name &&
+    (hasTeluguScript(row.title) ||
+      hasTeluguScript(row.short_synopsis) ||
+      hasTeluguScript(row.full_synopsis))
+
   return {
     id: row.id,
     slug: row.slug,
@@ -29,8 +35,8 @@ function transformStory(row: any): Story {
     categoryName: row.category?.name,
     categorySlug: row.category?.slug,
     categoryId: row.category?.id || row.category_id,
-    language: row.language?.name || 'English',
-    languageCode: row.language?.code || 'en',
+    language: row.language?.name || (inferredTelugu ? 'Telugu' : 'English'),
+    languageCode: row.language?.code || (inferredTelugu ? 'te' : 'en'),
     languageId: row.language?.id || row.language_id,
     coverImage: row.cover_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80',
     shortDescription: row.short_synopsis || '',
@@ -91,9 +97,9 @@ export async function getPublicStories(filters?: {
     return transformStory(row)
   })
 
-  // Apply language filter (case-insensitive and code-aware)
+  // Apply language filter (strict story-level language matching)
   if (filters?.language && filters.language !== 'All Languages') {
-    stories = stories.filter(s => matchesLanguage(s.language, filters.language) || (s.languageCode && matchesLanguage(s.languageCode, filters.language)))
+    stories = stories.filter(s => matchesStoryLanguage(s, filters.language))
   }
 
   // Apply category filter (normalized slug and name aware)

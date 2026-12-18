@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import StoryCard from '@/components/StoryCard';
 import { Story, Genre } from '@/lib/types';
-import { matchesLanguage, matchesSearch, isTelugu, isEnglish } from '@/lib/normalization';
+import { matchesStoryLanguage, matchesSearch, isTelugu, isEnglish } from '@/lib/normalization';
 
 interface StoriesContentProps {
   initialStories?: Story[];
@@ -56,11 +56,7 @@ export default function StoriesContent({
 
     // Filter by language
     if (selectedLanguage && selectedLanguage !== 'All Languages') {
-      result = result.filter(
-        (s: Story) =>
-          matchesLanguage(s.language, selectedLanguage) ||
-          (s.languageCode && matchesLanguage(s.languageCode, selectedLanguage))
-      );
+      result = result.filter((s: Story) => matchesStoryLanguage(s, selectedLanguage));
     }
 
     // Filter by genre

@@ -20,6 +20,29 @@ export function normalizeLanguage(lang?: string | null): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+const TELUGU_SCRIPT_REGEX = /[\u0C00-\u0C7F]/;
+
+export function hasTeluguScript(text?: string | null): boolean {
+  return Boolean(text && TELUGU_SCRIPT_REGEX.test(text));
+}
+
+function storyHasTeluguScript(story: any): boolean {
+  if (!story || typeof story !== 'object') return false;
+  if (
+    hasTeluguScript(story.title) ||
+    hasTeluguScript(story.shortDescription) ||
+    hasTeluguScript(story.fullDescription)
+  ) {
+    return true;
+  }
+  if (Array.isArray(story.episodes)) {
+    return story.episodes.some(
+      (ep: any) => hasTeluguScript(ep?.title) || hasTeluguScript(ep?.summary)
+    );
+  }
+  return false;
+}
+
 /**
  * Checks whether a given language or story represents Telugu
  */
@@ -27,23 +50,32 @@ export function isTelugu(input?: any): boolean {
   if (!input) return false;
   if (typeof input === 'string') {
     const l = input.trim().toLowerCase();
-    return l === 'telugu' || l === 'te' || l === 'తెలుగు' || l === 'telugu stories';
+    return (
+      l === 'telugu' ||
+      l === 'te' ||
+      l === 'తెలుగు' ||
+      l === 'telugu stories' ||
+      hasTeluguScript(input)
+    );
   }
+
+  if (storyHasTeluguScript(input)) return true;
+
   const lang = (input.language || '').toString().trim().toLowerCase();
   const code = (input.languageCode || '').toString().trim().toLowerCase();
   const genre = (input.genre || '').toString().trim().toLowerCase();
   const genreId = (input.genreId || '').toString().trim().toLowerCase();
 
-  return (
-    lang === 'telugu' ||
-    lang === 'te' ||
-    lang === 'తెలుగు' ||
-    code === 'te' ||
-    code === 'telugu' ||
-    genre === 'telugu stories' ||
-    genre === 'telugu' ||
-    genreId === 'telugu'
-  );
+  if (lang === 'telugu' || lang === 'te' || lang === 'తెలుగు' || code === 'te' || code === 'telugu') {
+    return true;
+  }
+
+  // Only fall back to genre if language is not explicitly set to another language
+  if (!lang && (genre === 'telugu stories' || genre === 'telugu' || genreId === 'telugu')) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -55,9 +87,32 @@ export function isEnglish(input?: any): boolean {
     const l = input.trim().toLowerCase();
     return l === 'english' || l === 'en' || l === 'english stories';
   }
+
+  // Never classify a Telugu story as English
+  if (isTelugu(input)) return false;
+
   const lang = (input.language || '').toString().trim().toLowerCase();
   const code = (input.languageCode || '').toString().trim().toLowerCase();
   return lang === 'english' || lang === 'en' || code === 'en';
+}
+
+/**
+ * Strict story-level language matcher used by filters and dropdowns
+ */
+export function matchesStoryLanguage(story: Story, filterLang?: string | null): boolean {
+  if (!filterLang || filterLang === 'All Languages' || filterLang.toLowerCase() === 'all') {
+    return true;
+  }
+  if (isEnglish(filterLang)) {
+    return isEnglish(story);
+  }
+  if (isTelugu(filterLang)) {
+    return isTelugu(story);
+  }
+  return (
+    matchesLanguage(story.language, filterLang) ||
+    Boolean(story.languageCode && matchesLanguage(story.languageCode, filterLang))
+  );
 }
 
 /**
